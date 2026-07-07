@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>正向雙輪盤系統 - Bilingual Positive Wheel System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #f0f4f8;
+        }
+        /* 漸變動態背景 */
+        .animated-bg {
+            background: linear-gradient(-45deg, #eef2f3, #e0eafc, #eef2f3, #cfd9df);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+        }
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        /* 自訂滾動條 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="animated-bg min-h-screen text-slate-800 flex flex-col justify-between overflow-x-hidden">
+
+    <!-- 頁首導覽列 -->
+    <header class="bg-white/80 backdrop-blur-md shadow-sm border-b border-slate-100 py-4 px-6 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 text-white p-2.5 rounded-2xl shadow-md shadow-indigo-100">
+                    <i class="fa-solid fa-wand-magic-sparkles text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold text-slate-800 leading-tight">正向輪盤系統</h1>
+                    <p class="text-xs md:text-sm text-slate-500 font-semibold uppercase tracking-wider">Positive Wheel System</p>
+                </div>
+            </div>
+            
+            <!-- 靜音與功能鍵 -->
+            <div class="flex items-center gap-4">
+                <!-- 同時旋轉按鈕 -->
+                <button onclick="spinBoth()" class="bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold px-5 py-2.5 rounded-xl shadow-md hover:shadow-lg hover:from-indigo-500 hover:to-violet-500 transition duration-300 transform active:scale-95 flex items-center gap-2 text-sm">
+                    <i class="fa-solid fa-dice-five text-base"></i>
+                    <span>同時啟動雙輪盤！ / Spin Both!</span>
+                </button>
+                <!-- 音效切換 -->
+                <button id="sound-btn" onclick="toggleSound()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 p-3 rounded-xl transition duration-200 flex items-center gap-2" title="切換音效 / Toggle Sound">
+                    <i id="sound-icon" class="fa-solid fa-volume-high"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="max-w-7xl w-full mx-auto p-4 md:p-6 flex-grow flex flex-col gap-6">
+
+        <!-- 雙輪盤工作區域 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-4">
+            
+            <!-- 輪盤 1: 幸運輪盤 (12種正向隨機獎項) -->
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 flex flex-col items-center relative overflow-hidden group">
+                <h3 class="text-xl font-bold text-slate-800 text-center mt-4">🎁 幸運輪盤</h3>
+                <p class="text-xs text-slate-400 uppercase font-bold tracking-wider mb-6">Lucky Reward Wheel</p>
+
+                <!-- 畫布容器 -->
+                <div class="relative w-full max-w-[320px] sm:max-w-[360px] aspect-square flex items-center justify-center my-2">
+                    <!-- 指針 -->
+                    <div class="absolute -top-1 z-30 transform -translate-x-1/2 left-1/2 pointer-events-none drop-shadow-md">
+                        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M20 35L35 10H5L20 35Z" fill="#ef4444" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <!-- 裝飾外圈 -->
+                    <div class="absolute inset-0 rounded-full border-8 border-slate-100 shadow-inner pointer-events-none"></div>
+                    <canvas id="lucky-canvas" class="w-full h-full transform transition-all duration-300 rounded-full"></canvas>
+                    <!-- 中心點軸 -->
+                    <div class="absolute w-12 h-12 rounded-full bg-white shadow-md border-4 border-slate-100 flex items-center justify-center z-20 pointer-events-none">
+                        <div class="w-4 h-4 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500"></div>
+                    </div>
+                </div>
+
+                <!-- 啟動按鈕 -->
+                <button id="spin-lucky-btn" onclick="spinLucky()" class="mt-6 w-full max-w-[280px] bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-black text-lg py-4 px-6 rounded-2xl shadow-lg shadow-emerald-100 hover:shadow-xl hover:from-emerald-400 hover:to-teal-500 transition-all duration-300 transform active:scale-95 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-circle-play text-xl"></i>
+                    <span>旋轉幸運輪盤 / Spin Reward</span>
+                </button>
+            </div>
+
+            <!-- 輪盤 2: 地點輪盤 (已融入各俠士與指定校園空間) -->
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 flex flex-col items-center relative overflow-hidden group">
+                <h3 class="text-xl font-bold text-slate-800 text-center mt-4">📍 地點輪盤</h3>
+                <p class="text-xs text-slate-400 uppercase font-bold tracking-wider mb-6">Location Wheel</p>
+
+                <!-- 畫布容器 -->
+                <div class="relative w-full max-w-[320px] sm:max-w-[360px] aspect-square flex items-center justify-center my-2">
+                    <!-- 指針 -->
+                    <div class="absolute -top-1 z-30 transform -translate-x-1/2 left-1/2 pointer-events-none drop-shadow-md">
+                        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M20 35L35 10H5L20 35Z" fill="#ef4444" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <!-- 裝飾外圈 -->
+                    <div class="absolute inset-0 rounded-full border-8 border-slate-100 shadow-inner pointer-events-none"></div>
+                    <canvas id="location-canvas" class="w-full h-full transform transition-all duration-300 rounded-full"></canvas>
+                    <!-- 中心點軸 -->
+                    <div class="absolute w-12 h-12 rounded-full bg-white shadow-md border-4 border-slate-100 flex items-center justify-center z-20 pointer-events-none">
+                        <div class="w-4 h-4 rounded-full bg-gradient-to-r from-indigo-400 to-violet-500"></div>
+                    </div>
+                </div>
+
+                <!-- 啟動按鈕 -->
+                <button id="spin-location-btn" onclick="spinLocation()" class="mt-6 w-full max-w-[280px] bg-gradient-to-r from-indigo-500 to-violet-600 text-white font-black text-lg py-4 px-6 rounded-2xl shadow-lg shadow-indigo-100 hover:shadow-xl hover:from-indigo-400 hover:to-violet-500 transition-all duration-300 transform active:scale-95 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-circle-play text-xl"></i>
+                    <span>旋轉地點輪盤 / Spin Location</span>
+                </button>
+            </div>
+
+        </div>
+
+        <!-- 自訂彈出式結果對話視窗 -->
+        <div id="result-modal" class="fixed inset-0 z-50 flex items-center justify-center px-4 bg-slate-900/60 backdrop-blur-sm hidden transition-opacity duration-300">
+            <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 md:p-8 transform scale-95 transition-transform duration-300 text-center border border-slate-100 relative overflow-hidden">
+                <div class="absolute top-0 inset-x-0 h-2 bg-gradient-to-r from-emerald-500 to-indigo-500"></div>
+                <button onclick="closeModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                
+                <div class="my-3 text-emerald-500 text-5xl">
+                    <i class="fa-solid fa-circle-check animate-bounce"></i>
+                </div>
+                
+                <h4 id="modal-title" class="text-2xl font-black text-slate-800">恭喜抽出結果！</h4>
+                <p class="text-xs text-slate-400 uppercase tracking-widest font-bold mt-1">Spin Result Claimed!</p>
+
+                <!-- 結果細節 -->
+                <div class="my-6 bg-slate-50 p-5 rounded-2xl border border-slate-100 text-left space-y-4">
+                    <div id="modal-reward-box" class="hidden">
+                        <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full uppercase">🎁 抽中獎勵 / Reward</span>
+                        <div id="modal-reward-zh" class="text-lg font-bold text-slate-800 mt-2"></div>
+                        <div id="modal-reward-en" class="text-sm font-semibold text-slate-500 italic"></div>
+                    </div>
+                    <div id="modal-location-box" class="hidden border-t border-slate-150 pt-3">
+                        <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full uppercase">📍 抽中地點 / Location</span>
+                        <div id="modal-location-zh" class="text-lg font-bold text-slate-800 mt-2"></div>
+                        <div id="modal-location-en" class="text-sm font-semibold text-slate-500 italic"></div>
+                    </div>
+                </div>
+
+                <div class="flex justify-center">
+                    <button onclick="closeModal()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-3 px-6 rounded-xl transition duration-200 transform active:scale-95 text-sm shadow-md">
+                        確認 / Got it
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 五彩碎紙效果畫布 -->
+    <canvas id="confetti-canvas" class="fixed inset-0 z-40 pointer-events-none w-screen h-screen hidden"></canvas>
+
+    <!-- 頁尾 -->
+    <footer class="bg-slate-900 text-slate-400 text-xs py-6 mt-12 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left">
+            <div>
+                <p class="font-bold text-slate-300">🏫 雙語正向輪盤系統 (校園專用)</p>
+                <p class="text-[10px] text-slate-500 mt-1">Bilingual Positive Wheel Interactive Tool for Educational Motivation</p>
+            </div>
+            <p class="text-[11px] text-slate-500">
+                &copy; 2026 校園正向卡勵志團隊. All Rights Reserved. Fully localized for interactive classroom setups.
+            </p>
+        </div>
+    </footer>
+
+    <!-- 程式邏輯 -->
+    <script>
+        // --- 輪盤資料結構 (中英雙語對照) ---
+        
+        // 幸運輪盤獎勵清單
+        const LUCKY_ITEMS = [
+            { zh: "送你5張正向卡", en: "Gift you 5 Positive Cards", color: "#34d399" }, // Emerald Green
+            { zh: "免費吃爆谷", en: "Free Popcorn", color: "#fbbf24" }, // Warm Yellow
+            { zh: "送你1張正向卡", en: "Gift you 1 Positive Card", color: "#60a5fa" }, // Sky Blue
+            { zh: "冷靜2分鐘", en: "2-minute Cooldown", color: "#f87171" }, // Rose Red
+            { zh: "送你10張正向卡", en: "Gift you 10 Positive Cards", color: "#059669" }, // Deep Emerald
+            { zh: "免費吃棉花糖", en: "Free Marshmallow", color: "#f472b6" }, // Pink
+            { zh: "多謝惠顧", en: "Thank You", color: "#94a3b8" }, // Cool Slate
+            { zh: "送你2張正向卡", en: "Gift you 2 Positive Cards", color: "#3b82f6" }, // Dark Blue
+            { zh: "你是最棒的", en: "You are the Best!", color: "#a78bfa" }, // Purple
+            { zh: "免費吃燒賣", en: "Free Siu Mai", color: "#fb923c" }, // Orange
+            { zh: "送你3張正向卡", en: "Gift you 3 Positive Cards", color: "#2dd4bf" }, // Teal
+            { zh: "下次加油", en: "Try Again Next Time", color: "#64748b" }  // Dark Gray
+        ];
+
+        // 地點輪盤清單 (已更新包含特定課室與空間對照名稱)
+        const LOCATION_ITEMS = [
+            { zh: "目標俠 GoalStar (P.5及P.6課室)", en: "GoalStar (P.5 & P.6 Classroom)", color: "#ef4444" }, // Vibrant Red
+            { zh: "探索俠 Explorer Y (英文室)", en: "Explorer Y (English Room)", color: "#3b82f6" }, // Electric Blue
+            { zh: "挑戰俠 Doeat (圖書館)", en: "Doeat (Library)", color: "#10b981" }, // Fresh Green
+            { zh: "交流俠 Chatty (P.1課室)", en: "Chatty (P.1 Classroom)", color: "#f59e0b" }, // Warm Amber
+            { zh: "感恩俠 Huggy (中文室)", en: "Huggy (Chinese Room)", color: "#8b5cf6" }, // Violet Purple
+            { zh: "五俠 Super BuiOers (電腦室)", en: "Super BuiOers (Computer Room)", color: "#ec4899" } // Hot Pink
+        ];
+
+        // --- 全域變數 ---
+        let soundEnabled = true;
+        let isSpinningLucky = false;
+        let isSpinningLocation = false;
+        
+        let luckyWheelAngle = 0;
+        let locationWheelAngle = 0;
+
+        // --- DOM 物件參考 ---
+        const luckyCanvas = document.getElementById("lucky-canvas");
+        const locationCanvas = document.getElementById("location-canvas");
+        const soundIcon = document.getElementById("sound-icon");
+        const soundBtn = document.getElementById("sound-btn");
+        const resultModal = document.getElementById("result-modal");
+        const confettiCanvas = document.getElementById("confetti-canvas");
+
+        // 設置高 DPI 畫布
+        function setupCanvas(canvas) {
+            const rect = canvas.getBoundingClientRect();
+            const width = rect.width || canvas.clientWidth || 360;
+            const height = rect.height || canvas.clientHeight || 360;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            const ctx = canvas.getContext("2d");
+            ctx.setTransform(1, 0, 0, 1, 0, 0); 
+            ctx.scale(dpr, dpr);
+            return ctx;
+        }
+
+        // --- 音效模組 (Web Audio API) ---
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // 播放滴答轉動聲
+        function playTickSound() {
+            if (!soundEnabled) return;
+            initAudio();
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.04);
+                
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.04);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.05);
+            } catch (e) {
+                console.log("音效播放失敗", e);
+            }
+        }
+
+        // 播放中獎慶祝音效
+        function playWinSound() {
+            if (!soundEnabled) return;
+            initAudio();
+            try {
+                const now = audioCtx.currentTime;
+                [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = "triangle";
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                    
+                    gain.gain.setValueAtTime(0.12, now + idx * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.08 + 0.4);
+                    
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.08);
+                    osc.stop(now + idx * 0.08 + 0.4);
+                });
+            } catch (e) {
+                console.log("音效播放失敗", e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            if (soundEnabled) {
+                soundIcon.className = "fa-solid fa-volume-high";
+                soundBtn.className = "bg-slate-100 hover:bg-slate-200 text-slate-600 p-3 rounded-xl transition duration-200 flex items-center gap-2";
+            } else {
+                soundIcon.className = "fa-solid fa-volume-xmark text-rose-500";
+                soundBtn.className = "bg-rose-50 hover:bg-rose-100 text-rose-600 p-3 rounded-xl transition duration-200 flex items-center gap-2";
+            }
+        }
+
+        // --- 繪製輪盤 ---
+        function drawWheel(canvas, items, currentRotation) {
+            const ctx = canvas.getContext("2d");
+            const width = canvas.width / (window.devicePixelRatio || 1);
+            const height = canvas.height / (window.devicePixelRatio || 1);
+            
+            if (width <= 0 || height <= 0) return;
+            
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const radius = Math.max(10, Math.min(centerX, centerY) - 15);
+            
+            ctx.clearRect(0, 0, width, height);
+
+            const numSegments = items.length;
+            const arcSize = (Math.PI * 2) / numSegments;
+
+            // 繪製微陰影底圈
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius + 4, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(0, 0, 0, 0.08)";
+            ctx.fill();
+            ctx.restore();
+
+            for (let i = 0; i < numSegments; i++) {
+                const angle = currentRotation + (i * arcSize);
+                
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, angle, angle + arcSize);
+                ctx.closePath();
+                ctx.fillStyle = items[i].color;
+                ctx.fill();
+
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(angle + arcSize / 2);
+
+                ctx.textAlign = "right";
+                ctx.textBaseline = "middle";
+                ctx.fillStyle = "#ffffff";
+                
+                ctx.shadowColor = "rgba(0,0,0,0.5)";
+                ctx.shadowBlur = 4;
+                ctx.shadowOffsetX = 1;
+                ctx.shadowOffsetY = 1;
+
+                const textZH = items[i].zh;
+                const textEN = items[i].en;
+                const textRadius = radius - 15;
+
+                // 根據項目數量與內容長度微調文字大小與排版
+                if (items === LUCKY_ITEMS) {
+                    // 12等分，使用較緊湊的排版
+                    ctx.font = "bold 9px 'Noto Sans TC', sans-serif";
+                    ctx.fillText(textZH, textRadius, -6);
+                    
+                    ctx.font = "italic 7px 'Inter', sans-serif";
+                    ctx.fillText(textEN, textRadius, 4);
+                } else {
+                    // 6等分，因加入了課室名稱，微調字型大小確保不超出邊界
+                    ctx.font = "bold 10.5px 'Noto Sans TC', sans-serif";
+                    ctx.fillText(textZH, textRadius, -8);
+                    
+                    ctx.font = "italic 8.5px 'Inter', sans-serif";
+                    ctx.fillText(textEN, textRadius, 6);
+                }
+
+                ctx.restore();
+                ctx.restore();
+            }
+
+            // 內框裝飾線
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // --- 旋轉動畫核心 ---
+        function spinWheel(canvas, items, isLucky) {
+            return new Promise((resolve) => {
+                const totalSpins = 4 + Math.random() * 4;
+                const baseSpinDuration = 3500 + Math.random() * 1500;
+                const startTimestamp = performance.now();
+                
+                const numSegments = items.length;
+                const arcSize = (Math.PI * 2) / numSegments;
+                
+                const startRotation = isLucky ? luckyWheelAngle : locationWheelAngle;
+                const additionalRotation = totalSpins * Math.PI * 2;
+                const targetRotation = startRotation + additionalRotation;
+                
+                let lastTickSegment = -1;
+
+                function animate(now) {
+                    const elapsed = now - startTimestamp;
+                    const progress = Math.min(elapsed / baseSpinDuration, 1);
+                    
+                    // 三次方漸慢曲線
+                    const easeOutQuad = 1 - Math.pow(1 - progress, 3);
+                    const currentRotation = startRotation + (targetRotation - startRotation) * easeOutQuad;
+                    
+                    if (isLucky) {
+                        luckyWheelAngle = currentRotation;
+                    } else {
+                        locationWheelAngle = currentRotation;
+                    }
+                    
+                    drawWheel(canvas, items, currentRotation);
+
+                    const absolutePointerAngle = -Math.PI / 2 - currentRotation;
+                    const rawSegIndex = Math.floor(absolutePointerAngle / arcSize);
+                    const normalizedSegIndex = ((rawSegIndex % numSegments) + numSegments) % numSegments;
+
+                    if (normalizedSegIndex !== lastTickSegment) {
+                        playTickSound();
+                        lastTickSegment = normalizedSegIndex;
+                    }
+
+                    if (progress < 1) {
+                        requestAnimationFrame(animate);
+                    } else {
+                        const finalRotationNormalized = (currentRotation % (Math.PI * 2));
+                        const pointerAngleOffset = -Math.PI / 2;
+                        let targetSegmentAngle = pointerAngleOffset - finalRotationNormalized;
+                        
+                        while (targetSegmentAngle < 0) {
+                            targetSegmentAngle += Math.PI * 2;
+                        }
+                        
+                        const winningIndex = Math.floor(targetSegmentAngle / arcSize) % numSegments;
+                        resolve(items[winningIndex]);
+                    }
+                }
+                
+                requestAnimationFrame(animate);
+            });
+        }
+
+        // --- 按鈕觸發函式 ---
+
+        async function spinLucky() {
+            if (isSpinningLucky) return;
+            isSpinningLucky = true;
+            disableButton("spin-lucky-btn", true);
+            const winningItem = await spinWheel(luckyCanvas, LUCKY_ITEMS, true);
+            isSpinningLucky = false;
+            disableButton("spin-lucky-btn", false);
+            showResultModal({ reward: winningItem });
+        }
+
+        async function spinLocation() {
+            if (isSpinningLocation) return;
+            isSpinningLocation = true;
+            disableButton("spin-location-btn", true);
+            const winningItem = await spinWheel(locationCanvas, LOCATION_ITEMS, false);
+            isSpinningLocation = false;
+            disableButton("spin-location-btn", false);
+            showResultModal({ location: winningItem });
+        }
+
+        async function spinBoth() {
+            if (isSpinningLucky || isSpinningLocation) return;
+            isSpinningLucky = true;
+            isSpinningLocation = true;
+            disableButton("spin-lucky-btn", true);
+            disableButton("spin-location-btn", true);
+
+            const [luckyResult, locationResult] = await Promise.all([
+                spinWheel(luckyCanvas, LUCKY_ITEMS, true),
+                spinWheel(locationCanvas, LOCATION_ITEMS, false)
+            ]);
+
+            isSpinningLucky = false;
+            isSpinningLocation = false;
+            disableButton("spin-lucky-btn", false);
+            disableButton("spin-location-btn", false);
+
+            showResultModal({ reward: luckyResult, location: locationResult });
+        }
+
+        function disableButton(id, state) {
+            const btn = document.getElementById(id);
+            if (state) {
+                btn.disabled = true;
+                btn.classList.add("opacity-50", "cursor-not-allowed");
+            } else {
+                btn.disabled = false;
+                btn.classList.remove("opacity-50", "cursor-not-allowed");
+            }
+        }
+
+        // --- 結果對話框與粒子效果 ---
+        function showResultModal({ reward, location }) {
+            const rewardBox = document.getElementById("modal-reward-box");
+            const locationBox = document.getElementById("modal-location-box");
+
+            playWinSound();
+            triggerConfetti();
+
+            if (reward) {
+                rewardBox.classList.remove("hidden");
+                document.getElementById("modal-reward-zh").innerText = reward.zh;
+                document.getElementById("modal-reward-en").innerText = reward.en;
+            } else {
+                rewardBox.classList.add("hidden");
+            }
+
+            if (location) {
+                locationBox.classList.remove("hidden");
+                document.getElementById("modal-location-zh").innerText = location.zh;
+                document.getElementById("modal-location-en").innerText = location.en;
+            } else {
+                locationBox.classList.add("hidden");
+            }
+
+            resultModal.classList.remove("hidden");
+            setTimeout(() => {
+                resultModal.classList.remove("opacity-0");
+                resultModal.firstElementChild.classList.remove("scale-95");
+                resultModal.firstElementChild.classList.add("scale-100");
+            }, 50);
+        }
+
+        function closeModal() {
+            resultModal.firstElementChild.classList.add("scale-95");
+            resultModal.firstElementChild.classList.remove("scale-100");
+            resultModal.classList.add("opacity-0");
+            setTimeout(() => {
+                resultModal.classList.add("hidden");
+            }, 300);
+            stopConfetti();
+        }
+
+        // --- 五彩碎紙特效引擎 ---
+        let confettiCtx = null;
+        let confettiAnimationId = null;
+        let particles = [];
+        const colors = ["#f43f5e", "#3b82f6", "#10b981", "#eab308", "#a855f7", "#ff7849"];
+
+        // 初始化與觸發粒子效果
+        function triggerConfetti() {
+            confettiCanvas.classList.remove("hidden");
+            confettiCtx = setupCanvas(confettiCanvas);
+            particles = [];
+            const width = confettiCanvas.width / (window.devicePixelRatio || 1);
+            const height = confettiCanvas.height / (window.devicePixelRatio || 1);
+            
+            for (let i = 0; i < 80; i++) {
+                particles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height - height,
+                    r: Math.random() * 6 + 4,
+                    d: Math.random() * height,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    tilt: Math.random() * 10 - 5,
+                    tiltAngleIncremental: Math.random() * 0.07 + 0.02,
+                    tiltAngle: 0
+                });
+            }
+            animateConfetti();
+        }
+
+        function animateConfetti() {
+            const width = confettiCanvas.width / (window.devicePixelRatio || 1);
+            const height = confettiCanvas.height / (window.devicePixelRatio || 1);
+            confettiCtx.clearRect(0, 0, width, height);
+            
+            let remaining = false;
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                p.tiltAngle += p.tiltAngleIncremental;
+                p.y += (Math.cos(p.d) + 3 + p.r / 2) / 2;
+                p.x += Math.sin(p.tiltAngle);
+                p.tilt = Math.sin(p.tiltAngle - i / 3) * 15;
+
+                if (p.y <= height) {
+                    remaining = true;
+                }
+
+                confettiCtx.beginPath();
+                confettiCtx.lineWidth = p.r;
+                confettiCtx.strokeStyle = p.color;
+                confettiCtx.moveTo(p.x + p.tilt + p.r / 2, p.y);
+                confettiCtx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r / 2);
+                confettiCtx.stroke();
+            }
+
+            if (remaining) {
+                confettiAnimationId = requestAnimationFrame(animateConfetti);
+            } else {
+                stopConfetti();
+            }
+        }
+
+        // 停止碎紙特效
+        function stopConfetti() {
+            if (confettiAnimationId) {
+                cancelAnimationFrame(confettiAnimationId);
+                confettiAnimationId = null;
+            }
+            if (confettiCtx) {
+                const width = confettiCanvas.width / (window.devicePixelRatio || 1);
+                const height = confettiCanvas.height / (window.devicePixelRatio || 1);
+                confettiCtx.clearRect(0, 0, width, height);
+            }
+            confettiCanvas.classList.add("hidden");
+        }
+
+        // --- 視窗縮放與初始載入 ---
+        window.onload = function() {
+            setupCanvas(luckyCanvas);
+            setupCanvas(locationCanvas);
+            drawWheel(luckyCanvas, LUCKY_ITEMS, 0);
+            drawWheel(locationCanvas, LOCATION_ITEMS, 0);
+        };
+
+        window.onresize = function() {
+            setupCanvas(luckyCanvas);
+            setupCanvas(locationCanvas);
+            drawWheel(luckyCanvas, LUCKY_ITEMS, luckyWheelAngle);
+            drawWheel(locationCanvas, LOCATION_ITEMS, locationWheelAngle);
+        };
+    </script>
+</body>
+</html>
